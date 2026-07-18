@@ -182,7 +182,11 @@ JourneyQuest-AI/
 ├── docs/
 │   ├── ARCHITECTURE.md      # System design & data flow
 │   ├── FEATURES.md          # Feature catalog for judges / demos
-│   └── SETUP.md             # Detailed setup & troubleshooting
+│   ├── SETUP.md             # Detailed setup & troubleshooting
+│   └── TESTING.md           # Quality / a11y / security targets
+├── tests/                   # Vitest + Testing Library suite
+│   ├── unit/                # security, progress, AI engine, lore
+│   └── components/          # StartMenu + App a11y
 ├── public/                  # Static assets (favicon, icons)
 ├── src/
 │   ├── components/          # UI screens & panels
@@ -226,6 +230,9 @@ JourneyQuest-AI/
 | `npm run build` | Typecheck + production bundle to `dist/` |
 | `npm run preview` | Serve the production build locally |
 | `npm run lint` | Run Oxlint |
+| `npm test` | Run Vitest unit + component suite |
+| `npm run test:watch` | Vitest watch mode |
+| `npm run test:coverage` | Coverage report (text + HTML) |
 
 ---
 
@@ -297,6 +304,8 @@ Custom destinations use AI (if key present) or a smart **fallback preset** gener
 | [docs/SETUP.md](./docs/SETUP.md) | Install, env, troubleshooting |
 | [docs/FEATURES.md](./docs/FEATURES.md) | Full feature list for demos / judges |
 | [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | Data models, flow, extension points |
+| [docs/TESTING.md](./docs/TESTING.md) | Quality scores, a11y & security checklists |
+| [tests/README.md](./tests/README.md) | Test suite layout and conventions |
 | [LICENSE](./LICENSE) | MIT License |
 
 ---

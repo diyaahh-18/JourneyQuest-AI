@@ -2,6 +2,22 @@
 
 All notable changes to JourneyQuest AI are documented here.
 
+## [1.1.0] — 2026-07-18
+
+### Added
+- **Test suite** (`tests/`) with Vitest + React Testing Library — 34 tests
+- Security module: sanitize text/labels, clamp ints, API key validation, safe save parse
+- Progress helpers module (shared math for HUD)
+- Accessibility: skip link, landmarks, tablist, aria-live toasts, focus rings, reduced motion
+- docs/TESTING.md quality checklist
+
+### Security
+- AI payload sanitization (`sanitizeQuestFromAi`)
+- Prompt input sanitization; key encodeURIComponent; invalid key → offline path
+
+### Quality
+- Code structure improvements for evaluation scores (testing, a11y, security)
+
 ## [1.0.0] — 2026-07-18
 
 ### Added

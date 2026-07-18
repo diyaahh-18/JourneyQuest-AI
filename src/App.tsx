@@ -2,6 +2,13 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import type { Player, DestinationQuest, JournalEntry } from './types';
 import { soundEffects } from './utils/soundEffects';
 import { enrichQuest } from './utils/aiEngine';
+import {
+  computePackProgress,
+  computeSpendProgress,
+  computeTaskProgress,
+  isCampaignComplete,
+} from './utils/progress';
+import { parseSavePayload } from './utils/security';
 import { StartMenu } from './components/StartMenu';
 import { CharacterCreator } from './components/CharacterCreator';
 import { GuildHall } from './components/GuildHall';
@@ -63,29 +70,15 @@ export default function App() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const questStats = useMemo(() => {
-    if (!quest) return { total: 0, done: 0, pct: 0 };
-    const tasks = quest.itinerary.flatMap((d) => d.tasks);
-    const total = tasks.length;
-    const done = tasks.filter((t) => t.completed).length;
-    const pct = total ? Math.round((done / total) * 100) : 0;
-    return { total, done, pct };
-  }, [quest]);
-
-  const packStats = useMemo(() => {
-    if (!quest) return { total: 0, done: 0, pct: 0 };
-    const total = quest.packingList.length;
-    const done = quest.packingList.filter((i) => i.packed).length;
-    const pct = total ? Math.round((done / total) * 100) : 0;
-    return { total, done, pct };
-  }, [quest]);
-
-  const spentStats = useMemo(() => {
-    if (!quest) return { spent: 0, pct: 0 };
-    const spent = (quest.expenses || []).reduce((s, e) => s + e.amount, 0);
-    const pct = quest.budget ? Math.min(100, Math.round((spent / quest.budget) * 100)) : 0;
-    return { spent, pct };
-  }, [quest]);
+  const questStats = useMemo(() => computeTaskProgress(quest), [quest]);
+  const packStats = useMemo(
+    () => computePackProgress(quest?.packingList),
+    [quest]
+  );
+  const spentStats = useMemo(
+    () => computeSpendProgress(quest?.budget ?? 0, quest?.expenses),
+    [quest]
+  );
 
   // Check for existing save state on mount
   useEffect(() => {
@@ -101,11 +94,10 @@ export default function App() {
 
   const handleContinue = () => {
     try {
-      const savedData = localStorage.getItem('journeyquest_save');
-      if (savedData) {
-        const { savedPlayer, savedQuest } = JSON.parse(savedData);
-        setPlayer(savedPlayer);
-        setQuest(enrichQuest(savedQuest));
+      const payload = parseSavePayload(localStorage.getItem('journeyquest_save'));
+      if (payload) {
+        setPlayer(payload.savedPlayer as Player);
+        setQuest(enrichQuest(payload.savedQuest as DestinationQuest));
         setScreen('dashboard');
         soundEffects.playCoin();
         pushToast({
@@ -113,6 +105,9 @@ export default function App() {
           title: 'Save Loaded',
           body: 'Campaign restored. New survival tools are ready.',
         });
+      } else {
+        soundEffects.playError();
+        pushToast({ kind: 'warn', title: 'Save Corrupted', body: 'Could not load campaign data.' });
       }
     } catch (e) {
       console.error('Failed to load save state:', e);
@@ -211,7 +206,7 @@ export default function App() {
         body: `+${taskObj.xpReward} XP · ${taskObj.text}`,
       });
 
-      const allDone = nextQuest.itinerary.every((d) => d.tasks.every((t) => t.completed));
+      const allDone = isCampaignComplete(nextQuest);
       if (allDone) {
         pushToast({
           kind: 'achievement',
@@ -254,11 +249,15 @@ export default function App() {
   };
 
   return (
-    <main className="w-full min-h-screen bg-rpg-dark text-rpg-text relative select-none">
-      {/* CRT overlay for vintage vibe */}
-      <div className="crt-overlay pointer-events-none"></div>
+    <div className="w-full min-h-screen bg-rpg-dark text-rpg-text relative select-none">
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
+      {/* CRT overlay for vintage vibe — decorative only */}
+      <div className="crt-overlay pointer-events-none" aria-hidden="true" />
       <ToastStack toasts={toasts} onDismiss={dismissToast} />
 
+      <main id="main-content" tabIndex={-1} className="outline-none">
       {/* 1. Title Screen */}
       {screen === 'start' && (
         <StartMenu
@@ -296,7 +295,7 @@ export default function App() {
 
       {/* 5. Main Dashboard */}
       {screen === 'dashboard' && player && quest && (
-        <div className="w-full min-h-screen flex flex-col p-4 md:p-6 bg-grid-pattern">
+        <div className="w-full min-h-screen flex flex-col p-4 md:p-6 bg-grid-pattern" role="application" aria-label="JourneyQuest campaign dashboard">
           
           {/* Top Status Bar */}
           <div className="w-full bg-rpg-panel border-4 border-rpg-border p-4 shadow-pixel flex flex-wrap items-center justify-between gap-4 mb-6">
@@ -356,22 +355,26 @@ export default function App() {
                 onClick={toggleMute}
                 className="p-2 bg-rpg-panelLight border-2 border-rpg-border text-rpg-gold hover:text-white"
                 title="Toggle Mute"
+                aria-label={muted ? 'Unmute sound effects' : 'Mute sound effects'}
+                aria-pressed={muted}
               >
-                {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+                {muted ? <VolumeX size={16} aria-hidden /> : <Volume2 size={16} aria-hidden />}
               </button>
 
               <button 
                 onClick={() => { soundEffects.playSelect(); setScreen('map'); }}
                 className="flex items-center gap-1 font-retro text-[8px] border-2 border-rpg-border hover:border-white px-3 py-2 bg-rpg-panelLight text-white"
+                aria-label="Open world map"
               >
-                <ArrowLeftRight size={10} /> WORLD MAP
+                <ArrowLeftRight size={10} aria-hidden /> WORLD MAP
               </button>
 
               <button 
                 onClick={handleLogout}
                 className="flex items-center gap-1 font-retro text-[8px] border-2 border-rpg-red hover:border-white px-3 py-2 bg-red-950 text-rpg-red"
+                aria-label="Save progress and return to start menu"
               >
-                <LogOut size={10} /> SAVE & EXIT
+                <LogOut size={10} aria-hidden /> SAVE & EXIT
               </button>
             </div>
           </div>
@@ -418,8 +421,13 @@ export default function App() {
           <div className="w-full flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             
             {/* Sidebar Navigation */}
-            <div className="lg:col-span-3 bg-rpg-panel border-4 border-rpg-border p-4 shadow-pixel flex flex-row lg:flex-col gap-2 overflow-x-auto lg:overflow-x-visible">
-              <span className="font-retro text-[8px] text-rpg-textMuted uppercase mb-2 hidden lg:block">QUEST MENU</span>
+            <nav
+              className="lg:col-span-3 bg-rpg-panel border-4 border-rpg-border p-4 shadow-pixel flex flex-row lg:flex-col gap-2 overflow-x-auto lg:overflow-x-visible"
+              aria-label="Quest menu"
+              role="tablist"
+              aria-orientation="vertical"
+            >
+              <span className="font-retro text-[8px] text-rpg-textMuted uppercase mb-2 hidden lg:block" id="quest-menu-label">QUEST MENU</span>
               
               {/* Sidebar mini stats */}
               <div className="hidden lg:block mb-2 p-2 bg-rpg-dark border-2 border-rpg-border">
@@ -431,108 +439,45 @@ export default function App() {
                 </div>
               </div>
               
-              <button
-                onClick={() => { soundEffects.playSelect(); setActiveTab('quest'); }}
-                className={`flex items-center gap-2 py-2 px-3 border-2 font-retro text-[8px] text-left min-w-[120px] lg:min-w-0 transition-all ${
-                  activeTab === 'quest' ? 'border-rpg-gold bg-rpg-panelLight text-rpg-gold' : 'border-transparent hover:border-rpg-border'
-                }`}
-              >
-                <BookOpen size={12} /> QUEST LOG
-              </button>
-
-              <button
-                onClick={() => { soundEffects.playSelect(); setActiveTab('budget'); }}
-                className={`flex items-center gap-2 py-2 px-3 border-2 font-retro text-[8px] text-left min-w-[120px] lg:min-w-0 transition-all ${
-                  activeTab === 'budget' ? 'border-rpg-gold bg-rpg-panelLight text-rpg-gold' : 'border-transparent hover:border-rpg-border'
-                }`}
-              >
-                <Coins size={12} /> GOLD WALLET
-              </button>
-
-              <button
-                onClick={() => { soundEffects.playSelect(); setActiveTab('expenses'); }}
-                className={`flex items-center gap-2 py-2 px-3 border-2 font-retro text-[8px] text-left min-w-[120px] lg:min-w-0 transition-all ${
-                  activeTab === 'expenses' ? 'border-rpg-gold bg-rpg-panelLight text-rpg-gold' : 'border-transparent hover:border-rpg-border'
-                }`}
-              >
-                <Receipt size={12} /> EXPENSE LEDGER
-              </button>
-
-              <button
-                onClick={() => { soundEffects.playSelect(); setActiveTab('inventory'); }}
-                className={`flex items-center gap-2 py-2 px-3 border-2 font-retro text-[8px] text-left min-w-[120px] lg:min-w-0 transition-all ${
-                  activeTab === 'inventory' ? 'border-rpg-gold bg-rpg-panelLight text-rpg-gold' : 'border-transparent hover:border-rpg-border'
-                }`}
-              >
-                <Luggage size={12} /> INVENTORY BAG
-              </button>
-
-              <button
-                onClick={() => { soundEffects.playSelect(); setActiveTab('npc'); }}
-                className={`flex items-center gap-2 py-2 px-3 border-2 font-retro text-[8px] text-left min-w-[120px] lg:min-w-0 transition-all ${
-                  activeTab === 'npc' ? 'border-rpg-gold bg-rpg-panelLight text-rpg-gold' : 'border-transparent hover:border-rpg-border'
-                }`}
-              >
-                <MessageSquare size={12} /> CHAT NPCS
-              </button>
-
-              <button
-                onClick={() => { soundEffects.playSelect(); setActiveTab('oracle'); }}
-                className={`flex items-center gap-2 py-2 px-3 border-2 font-retro text-[8px] text-left min-w-[120px] lg:min-w-0 transition-all ${
-                  activeTab === 'oracle' ? 'border-rpg-gold bg-rpg-panelLight text-rpg-gold' : 'border-transparent hover:border-rpg-border'
-                }`}
-              >
-                <Sparkles size={12} /> GUILD ORACLE
-              </button>
-
-              <button
-                onClick={() => { soundEffects.playSelect(); setActiveTab('survival'); }}
-                className={`flex items-center gap-2 py-2 px-3 border-2 font-retro text-[8px] text-left min-w-[120px] lg:min-w-0 transition-all ${
-                  activeTab === 'survival' ? 'border-rpg-gold bg-rpg-panelLight text-rpg-gold' : 'border-transparent hover:border-rpg-border'
-                }`}
-              >
-                <ShieldAlert size={12} /> SURVIVAL KIT
-              </button>
-
-              <button
-                onClick={() => { soundEffects.playSelect(); setActiveTab('passport'); }}
-                className={`flex items-center gap-2 py-2 px-3 border-2 font-retro text-[8px] text-left min-w-[120px] lg:min-w-0 transition-all ${
-                  activeTab === 'passport' ? 'border-rpg-gold bg-rpg-panelLight text-rpg-gold' : 'border-transparent hover:border-rpg-border'
-                }`}
-              >
-                <Book size={12} /> PASSPORT
-              </button>
-
-              <button
-                onClick={() => { soundEffects.playSelect(); setActiveTab('shop'); }}
-                className={`flex items-center gap-2 py-2 px-3 border-2 font-retro text-[8px] text-left min-w-[120px] lg:min-w-0 transition-all ${
-                  activeTab === 'shop' ? 'border-rpg-gold bg-rpg-panelLight text-rpg-gold' : 'border-transparent hover:border-rpg-border'
-                }`}
-              >
-                <Store size={12} /> UPGRADE SHOP
-              </button>
-
-              <button
-                onClick={() => { soundEffects.playSelect(); setActiveTab('camera'); }}
-                className={`flex items-center gap-2 py-2 px-3 border-2 font-retro text-[8px] text-left min-w-[120px] lg:min-w-0 transition-all ${
-                  activeTab === 'camera' ? 'border-rpg-gold bg-rpg-panelLight text-rpg-gold' : 'border-transparent hover:border-rpg-border'
-                }`}
-              >
-                <Camera size={12} /> PIXEL CAMERA
-              </button>
-
-              <button
-                onClick={() => { soundEffects.playSelect(); setActiveTab('journal'); }}
-                className={`flex items-center gap-2 py-2 px-3 border-2 font-retro text-[8px] text-left min-w-[120px] lg:min-w-0 transition-all ${
-                  activeTab === 'journal' ? 'border-rpg-gold bg-rpg-panelLight text-rpg-gold' : 'border-transparent hover:border-rpg-border'
-                }`}
-              >
-                <Newspaper size={12} /> HERO DIARY ({player.journal.length})
-              </button>
-            </div>
+              {(
+                [
+                  ['quest', 'Quest Log', <BookOpen size={12} aria-hidden key="i" />],
+                  ['budget', 'Gold Wallet', <Coins size={12} aria-hidden key="i" />],
+                  ['expenses', 'Expense Ledger', <Receipt size={12} aria-hidden key="i" />],
+                  ['inventory', 'Inventory Bag', <Luggage size={12} aria-hidden key="i" />],
+                  ['npc', 'Chat NPCs', <MessageSquare size={12} aria-hidden key="i" />],
+                  ['oracle', 'Guild Oracle', <Sparkles size={12} aria-hidden key="i" />],
+                  ['survival', 'Survival Kit', <ShieldAlert size={12} aria-hidden key="i" />],
+                  ['passport', 'Passport', <Book size={12} aria-hidden key="i" />],
+                  ['shop', 'Upgrade Shop', <Store size={12} aria-hidden key="i" />],
+                  ['camera', 'Pixel Camera', <Camera size={12} aria-hidden key="i" />],
+                  ['journal', `Hero Diary (${player.journal.length})`, <Newspaper size={12} aria-hidden key="i" />],
+                ] as const
+              ).map(([id, label, icon]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === id}
+                  aria-controls={`panel-${id}`}
+                  id={`tab-${id}`}
+                  onClick={() => { soundEffects.playSelect(); setActiveTab(id as DashTab); }}
+                  className={`flex items-center gap-2 py-2 px-3 border-2 font-retro text-[8px] text-left min-w-[120px] lg:min-w-0 transition-all ${
+                    activeTab === id ? 'border-rpg-gold bg-rpg-panelLight text-rpg-gold' : 'border-transparent hover:border-rpg-border'
+                  }`}
+                >
+                  {icon} {label.toUpperCase()}
+                </button>
+              ))}
+            </nav>
 
             {/* Active view Panel content */}
-            <div className="lg:col-span-9">
+            <div
+              className="lg:col-span-9"
+              role="tabpanel"
+              id={`panel-${activeTab}`}
+              aria-labelledby={`tab-${activeTab}`}
+            >
               {activeTab === 'quest' && (
                 <QuestLog
                   player={player}
@@ -651,7 +596,7 @@ export default function App() {
 
         </div>
       )}
-
-    </main>
+      </main>
+    </div>
   );
 }

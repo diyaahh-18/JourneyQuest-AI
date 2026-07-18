@@ -3,6 +3,7 @@ import type { Player, DestinationQuest } from '../types';
 import { soundEffects } from '../utils/soundEffects';
 import { formatQuestExport, timeSlotEmoji, timeSlotLabel } from '../utils/travelLore';
 import { BookOpen, Award, CheckSquare, Square, Share2, Check, Clock } from 'lucide-react';
+import { onEnterOrSpace } from '../utils/a11y';
 
 interface QuestLogProps {
   player: Player;
@@ -142,8 +143,9 @@ export const QuestLog: React.FC<QuestLogProps> = ({
           onClick={exportScroll}
           className="flex items-center gap-1.5 font-retro text-[8px] border-2 border-rpg-border px-3 py-2 bg-rpg-panelLight hover:border-rpg-gold text-rpg-gold"
           title="Copy itinerary as text"
+          aria-label={copied ? 'Itinerary copied to clipboard' : 'Copy itinerary to clipboard'}
         >
-          {copied ? <Check size={12} /> : <Share2 size={12} />}
+          {copied ? <Check size={12} aria-hidden /> : <Share2 size={12} aria-hidden />}
           {copied ? 'COPIED!' : 'SHARE SCROLL'}
         </button>
       </div>
@@ -205,7 +207,14 @@ export const QuestLog: React.FC<QuestLogProps> = ({
                   {task.timeOfDay ? timeSlotEmoji(task.timeOfDay) : '⏱'}
                 </div>
                 <div
+                  role="checkbox"
+                  aria-checked={task.completed}
+                  tabIndex={0}
+                  aria-label={`${task.completed ? 'Completed' : 'Incomplete'}: ${task.text}`}
                   onClick={() => handleToggle(task.id, task.completed, task.xpReward)}
+                  onKeyDown={(e) =>
+                    onEnterOrSpace(e, () => handleToggle(task.id, task.completed, task.xpReward))
+                  }
                   className={`flex-1 p-3 border-2 cursor-pointer transition-all ${
                     task.completed
                       ? 'bg-rpg-panelLight border-rpg-green opacity-70'
@@ -251,7 +260,14 @@ export const QuestLog: React.FC<QuestLogProps> = ({
             {activeDayQuest.tasks.map((task) => (
               <div
                 key={task.id}
+                role="checkbox"
+                aria-checked={task.completed}
+                tabIndex={0}
+                aria-label={`${task.completed ? 'Completed' : 'Incomplete'}: ${task.text}`}
                 onClick={() => handleToggle(task.id, task.completed, task.xpReward)}
+                onKeyDown={(e) =>
+                  onEnterOrSpace(e, () => handleToggle(task.id, task.completed, task.xpReward))
+                }
                 className={`flex items-start gap-3 p-3 border-2 cursor-pointer transition-all ${
                   task.completed
                     ? 'bg-rpg-panelLight border-rpg-green opacity-70'

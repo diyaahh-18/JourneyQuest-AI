@@ -55,15 +55,22 @@ export const StartMenu: React.FC<StartMenuProps> = ({
   };
 
   return (
-    <div className="relative w-full min-h-screen bg-rpg-dark bg-grid-pattern flex flex-col items-center justify-between p-6 select-none overflow-hidden">
+    <div
+      className="relative w-full min-h-screen bg-rpg-dark bg-grid-pattern flex flex-col items-center justify-between p-6 select-none overflow-hidden"
+      role="region"
+      aria-label="JourneyQuest start menu"
+    >
       
       {/* Sound Controller */}
       <button 
+        type="button"
         onClick={handleMuteToggle}
         className="absolute top-6 right-6 p-3 bg-rpg-panel border-4 border-rpg-border text-rpg-gold hover:text-white hover:border-rpg-borderActive transition-colors z-20 shadow-pixel"
         title="Toggle Audio"
+        aria-label={muted ? 'Unmute sound effects' : 'Mute sound effects'}
+        aria-pressed={muted}
       >
-        {muted ? <VolumeX size={20} /> : <Volume2 size={20} />}
+        {muted ? <VolumeX size={20} aria-hidden /> : <Volume2 size={20} aria-hidden />}
       </button>
 
       {/* Parallax Cloud Background */}
@@ -91,14 +98,17 @@ export const StartMenu: React.FC<StartMenuProps> = ({
         {activeTab === 'main' && (
           <div className="flex flex-col gap-4">
             <button
+              type="button"
               onClick={() => { selectOption(); onNewAdventure(); }}
               className="w-full flex items-center justify-center gap-3 py-4 bg-rpg-gold hover:bg-yellow-400 text-rpg-dark font-retro text-xs border-4 border-black shadow-pixel-gold transition-transform active:translate-y-1 active:shadow-none"
+              aria-label="Start a new adventure"
             >
-              <Play size={16} fill="black" />
+              <Play size={16} fill="black" aria-hidden />
               NEW ADVENTURE
             </button>
 
             <button
+              type="button"
               disabled={!hasSaveState}
               onClick={() => { selectOption(); onContinue(); }}
               className={`w-full flex items-center justify-center gap-3 py-4 font-retro text-xs border-4 border-black transition-all ${
@@ -106,8 +116,10 @@ export const StartMenu: React.FC<StartMenuProps> = ({
                   ? 'bg-rpg-green text-rpg-dark hover:bg-green-400 shadow-pixel-green active:translate-y-1 active:shadow-none'
                   : 'bg-gray-600 text-gray-400 cursor-not-allowed opacity-50'
               }`}
+              aria-label={hasSaveState ? 'Continue saved journey' : 'No saved journey available'}
+              aria-disabled={!hasSaveState}
             >
-              <FileText size={16} />
+              <FileText size={16} aria-hidden />
               CONTINUE JOURNEY
             </button>
 

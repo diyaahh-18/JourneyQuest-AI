@@ -43,7 +43,14 @@ const borderFor = (kind: ToastKind = 'info') => {
 
 export const ToastStack: React.FC<ToastStackProps> = ({ toasts, onDismiss }) => {
   return (
-    <div className="fixed bottom-4 right-4 z-[10000] flex flex-col gap-2 max-w-sm w-[min(100vw-2rem,22rem)] pointer-events-none">
+    <div
+      className="fixed bottom-4 right-4 z-[10000] flex flex-col gap-2 max-w-sm w-[min(100vw-2rem,22rem)] pointer-events-none"
+      aria-live="polite"
+      aria-relevant="additions text"
+      aria-atomic="false"
+      role="region"
+      aria-label="Notifications"
+    >
       {toasts.map((t) => (
         <ToastItem key={t.id} toast={t} onDismiss={onDismiss} />
       ))}
