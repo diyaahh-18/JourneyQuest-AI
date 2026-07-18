@@ -1,0 +1,210 @@
+@import url('https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&family=Press+Start+2P&display=swap');
+
+@import "tailwindcss";
+
+@layer base {
+  body {
+    background-color: #0d0d12;
+    color: #f1f5f9;
+    font-family: 'Pixelify Sans', sans-serif;
+    image-rendering: pixelated;
+    overflow-x: hidden;
+  }
+}
+
+/* Custom Pixel Art Styles & Utilities */
+
+/* 8-Bit Border Box */
+.pixel-border {
+  border: 4px solid #4a4a6a;
+  position: relative;
+  background-color: #161622;
+}
+
+.pixel-border::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: 4px;
+  right: 4px;
+  border-left: 4px solid #161622;
+  border-right: 4px solid #161622;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.pixel-border::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: -4px;
+  right: -4px;
+  border-top: 4px solid #161622;
+  border-bottom: 4px solid #161622;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* 8-Bit Button */
+.pixel-btn {
+  position: relative;
+  display: inline-block;
+  padding: 8px 16px;
+  border: 4px solid #000;
+  background-color: #4a4a6a;
+  color: #fff;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 10px;
+  text-align: center;
+  text-shadow: 2px 2px 0px #000;
+  box-shadow: 4px 4px 0px 0px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  transition: all 0.05s ease;
+  user-select: none;
+}
+
+.pixel-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0px 0px rgba(0, 0, 0, 0.4);
+}
+
+.pixel-btn-gold {
+  background-color: #f7d038;
+  border-color: #000;
+  color: #000;
+  text-shadow: none;
+  box-shadow: 4px 4px 0px 0px #c49e1a;
+}
+
+.pixel-btn-gold:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0px 0px #c49e1a;
+}
+
+.pixel-btn-green {
+  background-color: #4ef037;
+  border-color: #000;
+  color: #000;
+  text-shadow: none;
+  box-shadow: 4px 4px 0px 0px #2a9d25;
+}
+
+.pixel-btn-green:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0px 0px #2a9d25;
+}
+
+.pixel-btn-red {
+  background-color: #ff4b4b;
+  border-color: #000;
+  color: #fff;
+  text-shadow: 2px 2px 0px #000;
+  box-shadow: 4px 4px 0px 0px #ab1b1b;
+}
+
+.pixel-btn-red:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0px 0px #ab1b1b;
+}
+
+/* CRT Screen Scanline effect */
+.crt-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: linear-gradient(
+    rgba(18, 16, 16, 0) 50%,
+    rgba(0, 0, 0, 0.25) 50%
+  ), linear-gradient(
+    90deg,
+    rgba(255, 0, 0, 0.06),
+    rgba(0, 255, 0, 0.02),
+    rgba(0, 0, 255, 0.06)
+  );
+  background-size: 100% 4px, 6px 100%;
+  z-index: 9999;
+  pointer-events: none;
+}
+
+.crt-flicker {
+  animation: crt-glow 0.15s infinite;
+}
+
+@keyframes crt-glow {
+  0% { opacity: 0.99; }
+  50% { opacity: 1.0; }
+  100% { opacity: 0.99; }
+}
+
+/* Floating Animation */
+.retro-float {
+  animation: float 2.5s ease-in-out infinite;
+}
+
+@keyframes float {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+  100% { transform: translateY(0px); }
+}
+
+/* Coin Spinning Animation */
+.coin-spin {
+  animation: spin 0.6s steps(4) infinite;
+}
+
+@keyframes spin {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(360deg); }
+}
+
+/* Scrollbar Style */
+::-webkit-scrollbar {
+  width: 12px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0d0d12;
+  border-left: 4px solid #4a4a6a;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #4a4a6a;
+  border: 2px solid #0d0d12;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #8c8cb6;
+}
+
+/* Weather Effects Overlay */
+.weather-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 10;
+}
+
+/* Retro text stroke */
+.text-retro-stroke {
+  text-shadow: 
+    -2px -2px 0 #000,  
+     2px -2px 0 #000,
+    -2px  2px 0 #000,
+     2px  2px 0 #000;
+}
+
+/* Custom Grid background for layouts */
+.bg-grid-pattern {
+  background-size: 32px 32px;
+  background-image: 
+    linear-gradient(to right, rgba(74, 74, 106, 0.1) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(74, 74, 106, 0.1) 1px, transparent 1px);
+}
