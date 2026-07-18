@@ -1,8 +1,29 @@
 {
-  "name": "my-os",
+  "name": "journeyquest-ai",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "JourneyQuest AI — 8-bit RPG-themed travel planner with Gemini AI itineraries, budgets, packing, survival kits, and quest progression.",
   "type": "module",
+  "author": "JourneyQuest AI Contributors",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/diyaahh-18/JourneyQuest-AI.git"
+  },
+  "homepage": "https://github.com/diyaahh-18/JourneyQuest-AI",
+  "bugs": {
+    "url": "https://github.com/diyaahh-18/JourneyQuest-AI/issues"
+  },
+  "keywords": [
+    "travel-planner",
+    "rpg",
+    "gemini",
+    "react",
+    "typescript",
+    "vite",
+    "itinerary",
+    "journeyquest"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

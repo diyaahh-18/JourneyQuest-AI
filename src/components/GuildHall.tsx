@@ -2,13 +2,17 @@ import React, { useState, useEffect } from 'react';
 import type { Player, DestinationQuest } from '../types';
 import { soundEffects } from '../utils/soundEffects';
 import { generateProceduralQuest, generateGeminiQuest } from '../utils/aiEngine';
-import { Sparkles, Calendar, BadgeDollarSign, Footprints, MessageSquare, KeyRound, CheckCircle } from 'lucide-react';
+import { Sparkles, Calendar, BadgeDollarSign, Footprints, MessageSquare, KeyRound, CheckCircle, Zap } from 'lucide-react';
 
 interface GuildHallProps {
   player: Player;
   onQuestGenerated: (quest: DestinationQuest) => void;
   onBack: () => void;
 }
+
+const ENV_API_KEY = (import.meta.env.VITE_GEMINI_API_KEY as string | undefined)?.trim() || '';
+
+const STEP_LABELS = ['Kingdom', 'Days', 'Gold', 'Party', 'AI Spell'];
 
 export const GuildHall: React.FC<GuildHallProps> = ({ player, onQuestGenerated, onBack }) => {
   const [step, setStep] = useState(0);
@@ -18,7 +22,12 @@ export const GuildHall: React.FC<GuildHallProps> = ({ player, onQuestGenerated, 
   const [budget, setBudget] = useState(1500);
   const [companions, setCompanions] = useState('solo');
   const [companionName, setCompanionName] = useState('');
-  const [apiKey, setApiKey] = useState(() => localStorage.getItem('gemini_api_key') || '');
+  const [apiKey, setApiKey] = useState(
+    () => localStorage.getItem('gemini_api_key') || ENV_API_KEY
+  );
+  const [useLiveAi, setUseLiveAi] = useState(
+    () => Boolean(localStorage.getItem('gemini_api_key') || ENV_API_KEY)
+  );
   
   // Dialogue states
   const [dialogueText, setDialogueText] = useState('');
@@ -29,12 +38,17 @@ export const GuildHall: React.FC<GuildHallProps> = ({ player, onQuestGenerated, 
   const [isPlanning, setIsPlanning] = useState(false);
   const [planProgress, setPlanProgress] = useState(0);
   const [planText, setPlanText] = useState('Brewing Travel Potions...');
+  const [planError, setPlanError] = useState<string | null>(null);
 
   const presetDestinations = [
     { id: 'japan', name: 'Sakura Kingdom 🌸', desc: 'Japan' },
     { id: 'goa', name: 'Beach Kingdom 🏖️', desc: 'Goa' },
     { id: 'paris', name: 'Royal Kingdom 👑', desc: 'Paris' },
-    { id: 'dubai', name: 'Golden Desert 🏜️', desc: 'Dubai' }
+    { id: 'dubai', name: 'Golden Desert 🏜️', desc: 'Dubai' },
+    { id: 'italy', name: 'Marble Republic 🇮🇹', desc: 'Italy' },
+    { id: 'bali', name: 'Island of Temples 🌴', desc: 'Bali' },
+    { id: 'thailand', name: 'Kingdom of Smiles 🐘', desc: 'Thailand' },
+    { id: 'nyc', name: 'Neon Boroughs 🗽', desc: 'New York' },
   ];
 
   // Run typewriter effect when fullDialogue changes
@@ -76,12 +90,16 @@ export const GuildHall: React.FC<GuildHallProps> = ({ player, onQuestGenerated, 
         setFullDialogue(`Understood. Who is in your adventuring party? Are you going solo, or with companions?`);
         break;
       case 4:
-        setFullDialogue(`Almost ready! Do you wish to power up my planning spells with an OpenAI/Gemini API key, or use my built-in Procedural Spellbook?`);
+        setFullDialogue(
+          useLiveAi && apiKey
+            ? `Arcane link detected! Gemini spellcasting is armed. Shall we forge your custom Quest Log with live AI, or fall back to my Procedural Spellbook?`
+            : `Almost ready! Power my planning spells with Gemini AI, or use the built-in Procedural Spellbook.`
+        );
         break;
       default:
         break;
     }
-  }, [step, player]);
+  }, [step, player, useLiveAi, apiKey]);
 
   const nextStep = () => {
     if (isTyping) {
@@ -111,17 +129,20 @@ export const GuildHall: React.FC<GuildHallProps> = ({ player, onQuestGenerated, 
     soundEffects.playCoin();
     setIsPlanning(true);
     setPlanProgress(0);
+    setPlanError(null);
     
-    // Save API key if entered
-    if (apiKey) {
+    const activeKey = useLiveAi ? (apiKey || ENV_API_KEY) : '';
+
+    // Persist override key only when user typed one (env key stays in .env)
+    if (apiKey && apiKey !== ENV_API_KEY) {
       localStorage.setItem('gemini_api_key', apiKey);
-    } else {
+    } else if (!apiKey) {
       localStorage.removeItem('gemini_api_key');
     }
 
     // Dynamic loading messages
     const loadingPhases = [
-      { p: 15, text: 'Consulting Kingdom Maps...' },
+      { p: 15, text: activeKey ? 'Channeling Gemini Arcana...' : 'Consulting Kingdom Maps...' },
       { p: 40, text: 'Summoning local Innkeepers (Hotels)...' },
       { p: 65, text: 'Inspecting Tavern Menus (Restaurants)...' },
       { p: 85, text: 'Calculating Weather Runes...' },
@@ -129,11 +150,11 @@ export const GuildHall: React.FC<GuildHallProps> = ({ player, onQuestGenerated, 
     ];
 
     let currentPhaseIdx = 0;
-    const interval = setInterval(async () => {
+    const interval = setInterval(() => {
       setPlanProgress(prev => {
         const next = prev + 5;
         
-        if (next >= loadingPhases[currentPhaseIdx].p) {
+        if (currentPhaseIdx < loadingPhases.length && next >= loadingPhases[currentPhaseIdx].p) {
           setPlanText(loadingPhases[currentPhaseIdx].text);
           soundEffects.playSelect();
           currentPhaseIdx++;
@@ -145,16 +166,23 @@ export const GuildHall: React.FC<GuildHallProps> = ({ player, onQuestGenerated, 
           const finalDest = customDestination || presetDestinations.find(d => d.id === destination)?.desc || destination;
           const finalParty = companions === 'solo' ? 'Solo' : `Party of 2 (${companionName || 'Companion'})`;
           
-          // Call generator
           setTimeout(async () => {
-            let quest: DestinationQuest;
-            if (apiKey) {
-              quest = await generateGeminiQuest(apiKey, finalDest, budget, days, player.travelStyle, finalParty);
-            } else {
-              quest = generateProceduralQuest(finalDest, budget, days, player.travelStyle);
+            try {
+              let quest: DestinationQuest;
+              if (activeKey) {
+                setPlanText('Weaving live AI itinerary...');
+                quest = await generateGeminiQuest(activeKey, finalDest, budget, days, player.travelStyle, finalParty);
+              } else {
+                quest = generateProceduralQuest(finalDest, budget, days, player.travelStyle);
+              }
+              onQuestGenerated(quest);
+            } catch (err) {
+              console.error(err);
+              setPlanError('Spell fizzled — using procedural fallback.');
+              const quest = generateProceduralQuest(finalDest, budget, days, player.travelStyle);
+              setTimeout(() => onQuestGenerated(quest), 800);
             }
-            onQuestGenerated(quest);
-          }, 500);
+          }, 400);
           return 100;
         }
         return next;
@@ -168,13 +196,54 @@ export const GuildHall: React.FC<GuildHallProps> = ({ player, onQuestGenerated, 
       {!isPlanning ? (
         <div className="w-full max-w-2xl bg-rpg-panel border-4 border-rpg-border p-6 shadow-pixel flex flex-col gap-6 relative">
           
+          {/* Wizard step progress */}
+          <div className="flex items-center justify-between gap-1 px-1">
+            {STEP_LABELS.map((label, i) => {
+              const done = i < step;
+              const active = i === step;
+              return (
+                <div key={label} className="flex-1 flex flex-col items-center gap-1.5 min-w-0">
+                  <div className="w-full flex items-center">
+                    {i > 0 && (
+                      <div className={`h-1 flex-1 ${done || active ? 'bg-rpg-gold' : 'bg-rpg-border'}`} />
+                    )}
+                    <div
+                      className={`w-6 h-6 shrink-0 flex items-center justify-center font-retro text-[8px] border-2 border-black ${
+                        done
+                          ? 'bg-rpg-green text-black'
+                          : active
+                            ? 'bg-rpg-gold text-black step-dot-active'
+                            : 'bg-rpg-dark text-rpg-textMuted'
+                      }`}
+                    >
+                      {done ? '✓' : i + 1}
+                    </div>
+                    {i < STEP_LABELS.length - 1 && (
+                      <div className={`h-1 flex-1 ${done ? 'bg-rpg-gold' : 'bg-rpg-border'}`} />
+                    )}
+                  </div>
+                  <span className={`font-retro text-[6px] uppercase truncate w-full text-center ${active ? 'text-rpg-gold' : 'text-rpg-textMuted'}`}>
+                    {label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+
           {/* Guild Master Sprite Header */}
           <div className="flex items-center gap-4 bg-rpg-dark border-4 border-black p-3 shadow-pixel-in">
             <div className="text-4xl w-14 h-14 bg-rpg-panelLight border-2 border-rpg-border flex items-center justify-center rounded-full animate-bounce">
               🧙‍♂️
             </div>
             <div className="flex-1">
-              <span className="font-retro text-[9px] text-rpg-gold block">GUILD MASTER</span>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <span className="font-retro text-[9px] text-rpg-gold block">GUILD MASTER</span>
+                {(apiKey || ENV_API_KEY) && (
+                  <span className="font-retro text-[6px] text-rpg-green flex items-center gap-1 border border-rpg-green/40 px-1.5 py-0.5">
+                    <Zap size={8} /> AI LINK READY
+                  </span>
+                )}
+              </div>
               <p className="font-mono text-xs leading-relaxed min-h-[50px] text-rpg-text">
                 {dialogueText}
                 {isTyping && <span className="animate-ping">|</span>}
@@ -191,19 +260,19 @@ export const GuildHall: React.FC<GuildHallProps> = ({ player, onQuestGenerated, 
                 <span className="font-retro text-[10px] text-rpg-gold flex items-center gap-1.5">
                   <Footprints size={12} /> SELECT KINGDOM DESTINATION
                 </span>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-[200px] overflow-y-auto pr-1">
                   {presetDestinations.map(d => (
                     <button
                       key={d.id}
                       onClick={() => selectDestinationPreset(d.id)}
-                      className={`py-3 border-4 font-retro text-[9px] transition-all text-left px-3 flex flex-col justify-center ${
+                      className={`py-2.5 border-4 font-retro text-[8px] transition-all text-left px-2 flex flex-col justify-center ${
                         destination === d.id
                           ? 'border-rpg-gold bg-rpg-panelLight text-white shadow-pixel'
                           : 'border-rpg-border bg-rpg-dark text-rpg-textMuted hover:border-rpg-borderActive'
                       }`}
                     >
-                      <span className="font-bold">{d.name}</span>
-                      <span className="text-[7px] text-rpg-textMuted lowercase mt-0.5">Explore {d.desc}</span>
+                      <span className="font-bold leading-tight">{d.name}</span>
+                      <span className="text-[6px] text-rpg-textMuted lowercase mt-0.5">Explore {d.desc}</span>
                     </button>
                   ))}
                 </div>
@@ -331,22 +400,54 @@ export const GuildHall: React.FC<GuildHallProps> = ({ player, onQuestGenerated, 
             {step === 4 && (
               <div className="flex flex-col gap-4">
                 <span className="font-retro text-[10px] text-rpg-gold flex items-center gap-1.5">
-                  <KeyRound size={12} /> API KEY CONFIGURATION (OPTIONAL)
+                  <KeyRound size={12} /> AI SPELLCASTING
                 </span>
-                <p className="text-[10px] text-rpg-textMuted leading-relaxed bg-rpg-dark p-3 border-2 border-rpg-border font-sans">
-                  Enter your **Google Gemini API Key** to invoke live AI travel spellcasting. The Guild Master will generate completely custom itineraries in real-time. If empty, the app utilizes the **Procedural offline databases**.
-                </p>
-                <input
-                  type="password"
-                  placeholder="Paste Gemini API Key here..."
-                  value={apiKey}
-                  onChange={(e) => setApiKey(e.target.value)}
-                  className="w-full bg-rpg-dark border-4 border-rpg-border p-2.5 text-rpg-gold font-mono text-[10px] focus:outline-none focus:border-rpg-gold"
-                />
-                {apiKey && (
-                  <div className="flex items-center gap-1.5 text-rpg-green font-retro text-[8px]">
-                    <CheckCircle size={10} /> GEMINI ARCANE KEY READY
-                  </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => { soundEffects.playSelect(); setUseLiveAi(true); }}
+                    className={`py-3 border-4 font-retro text-[8px] uppercase text-left px-3 ${
+                      useLiveAi
+                        ? 'border-rpg-gold bg-rpg-panelLight text-white shadow-pixel'
+                        : 'border-rpg-border bg-rpg-dark text-rpg-textMuted hover:border-rpg-borderActive'
+                    }`}
+                  >
+                    ✨ Live Gemini AI
+                    <span className="block text-[6px] text-rpg-textMuted mt-1 normal-case">Custom quests</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { soundEffects.playSelect(); setUseLiveAi(false); }}
+                    className={`py-3 border-4 font-retro text-[8px] uppercase text-left px-3 ${
+                      !useLiveAi
+                        ? 'border-rpg-gold bg-rpg-panelLight text-white shadow-pixel'
+                        : 'border-rpg-border bg-rpg-dark text-rpg-textMuted hover:border-rpg-borderActive'
+                    }`}
+                  >
+                    📜 Procedural Book
+                    <span className="block text-[6px] text-rpg-textMuted mt-1 normal-case">Offline presets</span>
+                  </button>
+                </div>
+
+                {useLiveAi && (
+                  <>
+                    {ENV_API_KEY && (
+                      <div className="flex items-center gap-1.5 text-rpg-green font-retro text-[8px] bg-rpg-dark border-2 border-rpg-green/40 p-2">
+                        <CheckCircle size={10} /> PROJECT KEY LOADED FROM ENV — READY TO CAST
+                      </div>
+                    )}
+                    <p className="text-[10px] text-rpg-textMuted leading-relaxed bg-rpg-dark p-3 border-2 border-rpg-border font-sans">
+                      Override with another Gemini key if needed. Leave blank to use the project key.
+                    </p>
+                    <input
+                      type="password"
+                      placeholder={ENV_API_KEY ? 'Optional override key…' : 'Paste Gemini API Key here...'}
+                      value={apiKey === ENV_API_KEY ? '' : apiKey}
+                      onChange={(e) => setApiKey(e.target.value || ENV_API_KEY)}
+                      className="w-full bg-rpg-dark border-4 border-rpg-border p-2.5 text-rpg-gold font-mono text-[10px] focus:outline-none focus:border-rpg-gold"
+                    />
+                  </>
                 )}
               </div>
             )}
@@ -407,6 +508,9 @@ export const GuildHall: React.FC<GuildHallProps> = ({ player, onQuestGenerated, 
           <div className="font-retro text-[8px] text-rpg-textMuted uppercase mt-1">
             {planText}
           </div>
+          {planError && (
+            <div className="font-retro text-[7px] text-rpg-red uppercase text-center">{planError}</div>
+          )}
         </div>
       )}
 

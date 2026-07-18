@@ -1,4 +1,5 @@
-import type { DestinationQuest, DayQuest, PackingItem, NPCGuide } from '../types';
+import type { DestinationQuest, DayQuest, PackingItem, NPCGuide, QuestTask } from '../types';
+import { assignTimeSlots, buildForecast, buildSurvivalKit, rollDailyEvent } from './travelLore';
 
 // Preset RPG-style content databases for procedural generation
 const KINGDOM_PRESETS: Record<string, {
@@ -219,6 +220,214 @@ const KINGDOM_PRESETS: Record<string, {
         ]
       }
     ]
+  },
+  italy: {
+    kingdomName: "Marble Republic 🇮🇹",
+    emoji: "🇮🇹",
+    weather: "sunny",
+    npcNames: [
+      { role: "Innkeeper", name: "Trattoria Host Lucia", avatar: "🏡" },
+      { role: "Tavern Keeper", name: "Pasta Sage Marco", avatar: "🍝" },
+      { role: "Fast Travel Guide", name: "Trenitalia Ranger Sofia", avatar: "🚆" },
+      { role: "Scholar", name: "Vatican Lorekeeper Enzo", avatar: "🏛️" },
+      { role: "Merchant", name: "Leather Artisan Giulia", avatar: "👜" }
+    ],
+    tips: [
+      "Validate regional train tickets before boarding or face fine debuffs.",
+      "Reserve major museum time slots early — boss queues are legendary.",
+      "Aperitivo hour grants cheap snacks with drinks in many taverns.",
+      "Cover shoulders at sacred temples or be denied entry."
+    ],
+    packingLore: {
+      "Passport": "EU gate scroll. Keep copies in a second bag slot.",
+      "Comfy Shoes": "Cobblestone boots. Rome and Florence punish weak soles.",
+      "Light Layers": "Climate cloak. Hot days, cool stone churches.",
+      "Adapter": "Euro plug converter relic.",
+      "Reusable Bottle": "Fountain flask — many cities have free potable fountains.",
+      "City Map Offline": "Backup scroll when signal fails underground."
+    },
+    itineraryTemplates: [
+      {
+        title: "The Eternal Colosseum",
+        tasks: [
+          { text: "Conquer the Colosseum arena tour (Boss Battle)", type: "boss", xp: 260 },
+          { text: "Toss a coin into the Trevi Fountain shrine", type: "side", xp: 90 },
+          { text: "Feast on Cacio e Pepe in Trastevere taverns", type: "tavern", xp: 130 }
+        ]
+      },
+      {
+        title: "Canal Labyrinth of Venice",
+        tasks: [
+          { text: "Navigate St. Mark's Square and Basilica (Boss Battle)", type: "boss", xp: 240 },
+          { text: "Ride a vaporetto portal along the Grand Canal", type: "side", xp: 100 },
+          { text: "Sample cicchetti snacks at a bacaro tavern", type: "tavern", xp: 110 }
+        ]
+      },
+      {
+        title: "Florence of the Masters",
+        tasks: [
+          { text: "Gaze upon David in the Accademia Keep (Boss Battle)", type: "boss", xp: 250 },
+          { text: "Climb the Duomo dome for skyline loot", type: "side", xp: 140 },
+          { text: "Gelato raid near Ponte Vecchio", type: "tavern", xp: 80 }
+        ]
+      }
+    ]
+  },
+  bali: {
+    kingdomName: "Island of Temples 🌴",
+    emoji: "🌴",
+    weather: "rainy",
+    npcNames: [
+      { role: "Innkeeper", name: "Ubud Villa Keeper Putu", avatar: "🏡" },
+      { role: "Tavern Keeper", name: "Warung Chef Made", avatar: "🍛" },
+      { role: "Fast Travel Guide", name: "Scooter Pilot Ketut", avatar: "🛵" },
+      { role: "Scholar", name: "Temple Priestess Ayu", avatar: "🛕" },
+      { role: "Merchant", name: "Silver Market Seller Nyoman", avatar: "💍" }
+    ],
+    tips: [
+      "Wear a sarong sash at temple grounds — rentals exist at gates.",
+      "Scooter helmets are mandatory relics; police check often.",
+      "Offer small canang sari respect — don't step on daily offerings.",
+      "Rain arrives fast; dry bags protect electronics."
+    ],
+    packingLore: {
+      "Passport": "Island entry decree.",
+      "Mosquito Spray": "Aura of repulsion vs tropical sprites.",
+      "Light Rain Jacket": "Monsoon shell for sudden storms.",
+      "Reef-Safe Sunscreen": "Ocean-friendly fire resistance potion.",
+      "Sarong": "Temple dress code cloak.",
+      "Power Adapter": "Type C/G socket converter."
+    },
+    itineraryTemplates: [
+      {
+        title: "Rice Terrace Pilgrimage",
+        tasks: [
+          { text: "Trek Tegallalang rice terraces (Boss Battle)", type: "boss", xp: 240 },
+          { text: "Offer blessings at a village temple", type: "side", xp: 100 },
+          { text: "Nasi campur feast at a local warung", type: "tavern", xp: 110 }
+        ]
+      },
+      {
+        title: "Cliff Temples of the Sea",
+        tasks: [
+          { text: "Visit Uluwatu Temple at sunset (Boss Battle)", type: "boss", xp: 260 },
+          { text: "Watch the Kecak fire dance performance", type: "side", xp: 130 },
+          { text: "Seafood grill on Jimbaran Beach", type: "tavern", xp: 140 }
+        ]
+      },
+      {
+        title: "Volcano Sunrise Raid",
+        tasks: [
+          { text: "Sunrise hike near Mount Batur (Boss Battle)", type: "boss", xp: 300 },
+          { text: "Soak in natural hot springs after descent", type: "side", xp: 120 },
+          { text: "Coffee plantation tasting quest", type: "tavern", xp: 90 }
+        ]
+      }
+    ]
+  },
+  thailand: {
+    kingdomName: "Kingdom of Smiles 🐘",
+    emoji: "🐘",
+    weather: "sunny",
+    npcNames: [
+      { role: "Innkeeper", name: "Bangkok Hostel Host Nok", avatar: "🏨" },
+      { role: "Tavern Keeper", name: "Street Cart Legend Somchai", avatar: "🍜" },
+      { role: "Fast Travel Guide", name: "BTS Skytrain Pilot Ploy", avatar: "🚈" },
+      { role: "Scholar", name: "Temple Monk Apprentice Dao", avatar: "🛕" },
+      { role: "Merchant", name: "Chatuchak Vendor Lek", avatar: "🛍️" }
+    ],
+    tips: [
+      "Wai greeting (palms together) raises reputation with locals.",
+      "Remove shoes before temple interiors.",
+      "Grab food where queues of locals form — freshest HP pots.",
+      "Tuk-tuk fixed prices only after clear negotiation."
+    ],
+    packingLore: {
+      "Passport": "Border decree.",
+      "Light Clothes": "Heat-dispersing tunic set.",
+      "Modest Cover-up": "Temple shoulders/knees cloak.",
+      "Power Bank": "City roaming battery.",
+      "Hand Sanitizer": "Street food hygiene potion.",
+      "Universal Adapter": "Socket converter relic."
+    },
+    itineraryTemplates: [
+      {
+        title: "Grand Palace Raid",
+        tasks: [
+          { text: "Tour the Grand Palace & Emerald Buddha (Boss Battle)", type: "boss", xp: 270 },
+          { text: "Boat ride along the Chao Phraya River", type: "side", xp: 100 },
+          { text: "Pad Thai night market feast", type: "tavern", xp: 120 }
+        ]
+      },
+      {
+        title: "Floating Market Expedition",
+        tasks: [
+          { text: "Explore a floating market maze (Boss Battle)", type: "boss", xp: 230 },
+          { text: "Fruit tasting side quests on longtail boats", type: "side", xp: 90 },
+          { text: "Mango sticky rice dessert tavern clear", type: "tavern", xp: 80 }
+        ]
+      },
+      {
+        title: "Island Portal Hop",
+        tasks: [
+          { text: "Ferry to a nearby island reef (Boss Battle)", type: "boss", xp: 280 },
+          { text: "Snorkel among coral sprites", type: "side", xp: 150 },
+          { text: "Beachside seafood BBQ", type: "tavern", xp: 130 }
+        ]
+      }
+    ]
+  },
+  nyc: {
+    kingdomName: "Neon Boroughs 🗽",
+    emoji: "🗽",
+    weather: "stormy",
+    npcNames: [
+      { role: "Innkeeper", name: "Brooklyn Loft Host Maya", avatar: "🏢" },
+      { role: "Tavern Keeper", name: "Deli Master Tony", avatar: "🥪" },
+      { role: "Fast Travel Guide", name: "Subway Conductor Jay", avatar: "🚇" },
+      { role: "Scholar", name: "Museum Curator Elise", avatar: "🖼️" },
+      { role: "Merchant", name: "Street Vendor Carlos", avatar: "🌭" }
+    ],
+    tips: [
+      "Walk with purpose; stand right on escalators.",
+      "OMNY/metro card is your fast-travel key item.",
+      "Tip 15–20% in sit-down taverns for reputation.",
+      "Avoid unmarked street taxis — apps are safer portals."
+    ],
+    packingLore: {
+      "Passport/ID": "Gate decree for flights & venues.",
+      "Walking Shoes": "Concrete marathon boots.",
+      "Layered Jacket": "Weather-whiplash cloak.",
+      "Portable Charger": "All-day map battery.",
+      "Crossbody Bag": "Pickpocket-resistant inventory.",
+      "Metro Card Funds": "Fast travel currency."
+    },
+    itineraryTemplates: [
+      {
+        title: "Skyline of Liberty",
+        tasks: [
+          { text: "Ferry to the Statue of Liberty outlook (Boss Battle)", type: "boss", xp: 250 },
+          { text: "Walk the High Line elevated garden path", type: "side", xp: 100 },
+          { text: "Pizza slice speedrun in Brooklyn", type: "tavern", xp: 90 }
+        ]
+      },
+      {
+        title: "Museum Mile Campaign",
+        tasks: [
+          { text: "Conquer the Met Museum wings (Boss Battle)", type: "boss", xp: 260 },
+          { text: "Central Park rowboat or loop walk", type: "side", xp: 110 },
+          { text: "Bagel & deli feast", type: "tavern", xp: 100 }
+        ]
+      },
+      {
+        title: "Neon Night Markets",
+        tasks: [
+          { text: "Times Square sensory raid (Boss Battle)", type: "boss", xp: 200 },
+          { text: "Broadway show or street performance hunt", type: "side", xp: 150 },
+          { text: "Late-night food cart legendary drop", type: "tavern", xp: 80 }
+        ]
+      }
+    ]
   }
 };
 
@@ -307,18 +516,20 @@ export function generateProceduralQuest(
     const templateIndex = (d - 1) % preset.itineraryTemplates.length;
     const template = preset.itineraryTemplates[templateIndex];
 
-    const tasks = template.tasks.map((t, idx) => ({
+    const rawTasks = template.tasks.map((t, idx) => ({
       id: `day-${d}-task-${idx}`,
       text: t.text,
       completed: false,
       xpReward: t.xp,
-      type: t.type
+      type: t.type as QuestTask['type'],
+      locationHint: preset.kingdomName,
     }));
 
     itinerary.push({
       day: d,
       title: `Day ${d}: ${template.title}`,
-      tasks
+      theme: template.title,
+      tasks: assignTimeSlots(rawTasks),
     });
   }
 
@@ -382,7 +593,7 @@ export function generateProceduralQuest(
     };
   });
 
-  return {
+  return enrichQuest({
     destination,
     kingdomName: preset.kingdomName,
     emoji: preset.emoji,
@@ -392,7 +603,37 @@ export function generateProceduralQuest(
     weather: preset.weather,
     itinerary,
     packingList,
-    npcGuides
+    npcGuides,
+  });
+}
+
+/** Ensure AI or partial quests always have survival, forecast, expenses, timeline slots */
+export function enrichQuest(quest: DestinationQuest): DestinationQuest {
+  const itinerary = (quest.itinerary || []).map((day) => ({
+    ...day,
+    tasks: assignTimeSlots(
+      (day.tasks || []).map((t, idx) => ({
+        id: t.id || `day-${day.day}-task-${idx}`,
+        text: t.text,
+        completed: Boolean(t.completed),
+        xpReward: t.xpReward || 100,
+        type: t.type || 'side',
+        locationHint: t.locationHint,
+        timeOfDay: t.timeOfDay,
+        estimatedMinutes: t.estimatedMinutes,
+      }))
+    ),
+  }));
+
+  return {
+    ...quest,
+    itinerary,
+    packingList: quest.packingList || [],
+    npcGuides: quest.npcGuides || [],
+    expenses: quest.expenses || [],
+    survival: quest.survival || buildSurvivalKit(quest.destination || quest.kingdomName),
+    forecast: quest.forecast || buildForecast(quest.duration || itinerary.length || 3, quest.weather || 'sunny'),
+    dailyEvent: quest.dailyEvent === undefined ? rollDailyEvent() : quest.dailyEvent,
   };
 }
 
@@ -435,7 +676,10 @@ Format the output strictly as a JSON object matching this TypeScript structure:
           "text": string (RPG travel task, e.g., "Climb Eiffel Tower Keep (Boss Battle)" or "Drink potion at Bistro Tavern"),
           "completed": false,
           "xpReward": number (XP points, e.g., between 50 and 300 depending on importance),
-          "type": "boss" | "side" | "tavern"
+          "type": "boss" | "side" | "tavern",
+          "timeOfDay": "dawn" | "morning" | "afternoon" | "evening" | "night",
+          "estimatedMinutes": number,
+          "locationHint": string (area or neighborhood name)
         }
       ]
     }
@@ -490,10 +734,86 @@ Return ONLY the raw JSON object, without markdown code fences or backticks.
     
     // Parse response
     const cleanedText = text.trim().replace(/^```json/, '').replace(/```$/, '').trim();
-    return JSON.parse(cleanedText) as DestinationQuest;
+    const parsed = JSON.parse(cleanedText) as DestinationQuest;
+    return enrichQuest({
+      ...parsed,
+      destination: parsed.destination || destination,
+      duration: parsed.duration || days,
+      budget: parsed.budget || budget,
+      travelStyle: parsed.travelStyle || travelStyle,
+    });
   } catch (error) {
     console.error("Gemini API call failed, falling back to procedural generation:", error);
     // Fall back to procedural generation if API fails
     return generateProceduralQuest(destination, budget, days, travelStyle);
   }
+}
+
+/** Freeform AI travel oracle — RPG-flavored practical answers */
+export async function askGuildOracle(
+  apiKey: string,
+  destination: string,
+  kingdomName: string,
+  playerName: string,
+  question: string,
+  history: { role: 'user' | 'model'; text: string }[] = []
+): Promise<string> {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+
+  const systemPreamble = `You are the Travel Guild Master, a wise RPG NPC advising adventurer ${playerName} about ${kingdomName} (${destination}).
+Answer helpfully with practical travel advice (food, transit, safety, culture, packing, budgets).
+Keep the tone playful retro-RPG but accurate. 2-4 short paragraphs max. No markdown code fences.`;
+
+  const contents = [
+    ...history.map((h) => ({
+      role: h.role,
+      parts: [{ text: h.text }],
+    })),
+    {
+      role: 'user' as const,
+      parts: [{ text: `${systemPreamble}\n\nAdventurer asks: ${question}` }],
+    },
+  ];
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents,
+      generationConfig: { temperature: 0.8, maxOutputTokens: 512 },
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Oracle spell failed (${response.status})`);
+  }
+
+  const data = await response.json();
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) throw new Error('The Guild Master fell silent.');
+  return text.trim();
+}
+
+/** Offline oracle fallback tips */
+export function offlineOracleReply(destination: string, question: string): string {
+  const q = question.toLowerCase();
+  const kit = buildSurvivalKit(destination);
+  if (q.includes('food') || q.includes('eat') || q.includes('restaurant')) {
+    return `"Hungry, traveler? ${kit.waterFoodTip} Seek busy taverns — long queues mean legendary HP recovery. Budget 15–25% of gold for food raids."`;
+  }
+  if (q.includes('safe') || q.includes('scam') || q.includes('danger')) {
+    return `"Stay sharp. Emergency line: ${kit.emergencyNumber}. Watch for: ${kit.scamsToAvoid.slice(0, 2).join('; ')}. ${kit.embassyTip}"`;
+  }
+  if (q.includes('money') || q.includes('budget') || q.includes('currency') || q.includes('cost')) {
+    return `"Currency intel: ${kit.localCurrency}. ${kit.currencyRateNote} Track expenses daily so your gold bar never hits zero mid-quest."`;
+  }
+  if (q.includes('pack') || q.includes('bring') || q.includes('wear')) {
+    return `"Pack light but wise. ${kit.weatherAlert} Always: passport, charger, comfy boots, and a weather-appropriate cloak. Critical items first in inventory."`;
+  }
+  if (q.includes('hello') || q.includes('phrase') || q.includes('speak') || q.includes('language')) {
+    const p = kit.phrases[0];
+    const p2 = kit.phrases[1];
+    return `"Language scroll unlocked: «${p.local}» means ${p.english}${p.pronunciation ? ` (${p.pronunciation})` : ''}. Also learn «${p2.local}» — ${p2.english}. Politeness grants merchant discounts."`;
+  }
+  return `"Regarding your query… ${kit.weatherAlert} ${kit.embassyTip} Local currency is ${kit.localCurrency}. Ask me about food, safety, packing, or phrases for sharper intel."`;
 }
